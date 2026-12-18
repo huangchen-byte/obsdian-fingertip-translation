@@ -8,6 +8,13 @@
 
 一款简洁高效的 Obsidian 划词翻译插件，支持多种翻译服务、触发方式和自动发音。
 
+## 相关插件推荐
+
+欢迎体验同作者的另外两款 Obsidian 插件：
+
+- **[Amos Extension Manager](https://github.com/huangchen-byte/obsidian-amos-plugin-management)** - 面向 Obsidian 桌面端的第三方插件管理增强工具，集成离线中文译注、插件与主题界面按需汉化、内置划词查译与语音朗读、GitHub Release 更新说明查看与设置窗口尺寸记忆。
+- **[Amos Git Sync](https://github.com/huangchen-byte/obsidian-amos-git-sync)** - 基于 Git 托管平台 REST API（Gitee / GitHub / GitLab / Gitea）的 Obsidian 双向同步与侧边栏版本控制插件，无需本地安装 `git` 客户端，桌面端与移动端均可使用。
+
 ## 功能特点
 
 - **划词翻译** - 按住 Ctrl 键并划选文本即可翻译，也可选择直接划选

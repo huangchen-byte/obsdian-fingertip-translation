@@ -8,6 +8,13 @@
 
 A simple and efficient text translation plugin for Obsidian that supports multiple translation services, trigger modes, and automatic pronunciation.
 
+## Related Plugins
+
+Check out two other Obsidian plugins by the same author:
+
+- **[Amos Extension Manager](https://github.com/huangchen-byte/obsidian-amos-plugin-management)** - An all-in-one community plugin management and workspace enhancement suite for Obsidian Desktop, featuring offline Chinese plugin aliases and notes, on-demand plugin & theme UI translation, built-in fingertip lookup with neural TTS, GitHub Release notes viewer, and settings window size memory.
+- **[Amos Git Sync](https://github.com/huangchen-byte/obsidian-amos-git-sync)** - A two-way sync and sidebar version-control plugin for Obsidian built on Git hosting REST APIs (Gitee, GitHub, GitLab, Gitea). Works on both desktop and mobile without requiring a local `git` binary.
+
 ## Features
 
 - **Selection Translation** - Hold Ctrl and select text to translate, or use direct selection
