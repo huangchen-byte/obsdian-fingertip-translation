@@ -6,7 +6,7 @@
 
 [中文文档](docs/README_zh.md)
 
-A simple and efficient text translation plugin for Obsidian that supports multiple translation services, trigger modes, and automatic pronunciation.
+An Obsidian Desktop (`1.12.7+`) selection translation plugin with Youdao Dictionary word lookup, 5 free zero-config sentence translation engines, and Microsoft online neural TTS with synced word highlighting.
 
 ## Related Plugins
 
@@ -17,104 +17,135 @@ Check out two other Obsidian plugins by the same author:
 
 ## Features
 
-- **Selection Translation** - Hold Ctrl and select text to translate, or use direct selection
-- **Multiple Translation Services** - Supports Bing Dictionary, Youdao (automatic Plus/Webpage switching), MyMemory
-- **Dictionary Format** - Bing/Youdao display part of speech and exam categories (CET-4, CET-6, etc.)
-- **Auto Pronunciation** - Automatically plays pronunciation after successful translation (toggleable)
-- **Multiple Accents** - Supports US English and UK English
-- **Lightweight** - No API Key required, works out of the box
-- **Optional Weave integration** - When the [Weave](https://github.com/zhuzhige123) memory plugin is enabled, the popover shows **加入复习** to save the looked-up word as a vocabulary card (no audio attachments). If Weave is not installed, the UI is unchanged.
-- **Official lookup API** - Other plugins can call `getOfficialAPI().lookup(term)` for dictionary results without opening the popover (used by Weave study UI to expand `::fingertip::word::` markers).
+- **Smart Word & Sentence Routing** - English words and phrases query Youdao Dictionary (Plus API with webpage fallback, phonetics, color-coded parts of speech, and exam tags such as CET-4, CET-6, TOEFL, IELTS); sentences and paragraphs (up to 2,000 characters) automatically route to full-sentence translation.
+- **5 Free Zero-Config Sentence Engines** - Built-in Auto (Youdao-first with Microsoft / Tencent / MyMemory fallback), Youdao, Microsoft (Edge direct + Bing fallback), Tencent TranSmart, and Google Translate. No API key required.
+- **Microsoft Online Neural TTS & Synced Highlighting** - Smart mode plays instant Youdao word audio for words/phrases and Microsoft Edge Read Aloud v2 neural TTS (with Bing `/tfettts` and local system TTS fallback) for sentences and Chinese. Includes 10 neural voices (US/UK English & Chinese), 5 speed presets (`0.8x`–`1.2x`), cumulative word-by-word highlighting during sentence playback, and TTS normalization for URLs, file paths, code symbols, and compound identifiers.
+- **Flexible Triggers & Multi-Window Support** - Supports `Ctrl + Select` (default) or `Direct Select`, works across Obsidian popout windows, and provides a Command Palette toggle (`切换划词查译开关`).
+- **Card-Style Settings UI** - Top master switch paired with two cards ("Trigger & Lookup" and "Pronunciation & Reading"), including one-click preview buttons for US, UK, and Chinese neural voices.
+- **Optional Weave Integration** - When the [Weave](https://github.com/zhuzhige123) memory plugin is enabled, both word and sentence popovers show **加入复习 / 更换牌组** to save cards into a chosen deck (no audio attachments). If Weave is not installed, the UI is unchanged.
+- **Official Lookup & TTS API** - Other plugins can call `getOfficialAPI()` (`lookup`, `speak`, `getPlaybackPrefs`, `shouldAutoPlay`, `parseMarker`, `getInfo`) without opening the popover (used by Weave study UI to expand `::fingertip::word::` markers).
+
+> **Desktop Only**: Requires Obsidian Desktop `1.12.7` or later (`isDesktopOnly: true`), as Microsoft Edge neural TTS uses Node.js `net`/`tls` sockets.
 
 ## Installation
 
-### Method 1: Development Setup
+### Method 1: GitHub Releases (Recommended)
 
-```bash
-git clone <repo-url>
-cd obsidian-fingertip-translation
-npm install
-npm run dev
-```
-
-### Method 2: Manual Installation
-
-1. Download or clone this repository
-2. Run `npm run build` to compile
-3. Copy `main.js`, `styles.css`, and `manifest.json` to your vault plugin folder:
+1. Download `main.js`, `manifest.json`, and `styles.css` from the latest [GitHub Release](https://github.com/huangchen-byte/obsdian-fingertip-translation/releases)
+2. Copy all three files into your vault plugin folder:
    ```
    VaultFolder/.obsidian/plugins/fingertip-translation/
    ```
-4. Enable the plugin in Obsidian settings
+3. Reload Obsidian and enable **Fingertip Translation** in **Settings → Community plugins**
+
+### Method 2: Build from Source
+
+```bash
+git clone https://github.com/huangchen-byte/obsdian-fingertip-translation.git
+cd obsdian-fingertip-translation
+npm install
+npm run build
+```
+
+Then copy the generated `main.js`, `manifest.json`, and `styles.css` into `VaultFolder/.obsidian/plugins/fingertip-translation/` and enable the plugin in Obsidian settings.
 
 ## Usage
 
-1. Select the text you want to translate in a note
-2. A popover will display the translation result (including phonetic symbols, part of speech, definitions)
-3. Click the speaker button to manually play pronunciation
-4. With "Auto Pronunciation" enabled, pronunciation plays automatically after successful translation
-5. Drag the popover to adjust its position
-6. Press ESC or click outside to close the popover
+1. Select text in a note (hold `Ctrl` while selecting by default, or switch to Direct Select in settings; toggle on/off anytime via the Command Palette command **切换划词查译开关**)
+2. **Word / Phrase mode** displays phonetics, exam tags, parts of speech, and definitions; **Sentence mode** displays full-sentence translation with the active engine label and a one-click **Copy** button
+3. Click the speaker button to play pronunciation (sentence playback highlights text in sync; Chinese-to-English translations also include a button to read the English translation aloud)
+4. With **Auto Pronunciation** enabled, words and phrases pronounce automatically after lookup (sentences require manual click)
+5. Drag the popover to reposition it; press `ESC` or click outside to close
+6. When Weave is enabled, use **加入复习 / 更换牌组** at the bottom of the popover to save the word or sentence to a review deck
 
 ## Settings
 
 | Option | Description | Default |
-|--------|------------|---------|
-| Translation Service | Bing Dictionary / Youdao / MyMemory | Youdao |
-| Trigger Mode | Ctrl+Select / Direct Select | Ctrl+Select |
-| Pronunciation Source | Youdao Audio / Browser TTS | Youdao Audio |
-| Auto Pronunciation | Auto play after translation | Off |
-| Pronunciation Accent | US English / UK English | US English |
-| Show Phonetic | Display phonetic symbols | On |
-| Phonetic Mode | Single accent / Both US and UK | Both |
-| Show Category | Display CET-4, CET-6, etc. | On |
+|--------|-------------|---------|
+| Enable Fingertip Translation | Master switch for selection lookup | On |
+| Trigger Mode | `Ctrl + Select` / `Direct Select` | `Ctrl + Select` |
+| Sentence Translation Engine | `Auto` / `Youdao` / `Microsoft (Bing)` / `Tencent TranSmart` / `Google` | `Auto` |
+| Show Phonetic | Display phonetic symbols in word popovers | On |
+| Phonetic Display Mode | `Both US & UK` / `Follow Accent` | `Both` |
+| Show Word Categories | Display CET4, CET6, TOEFL, Gaokao, etc. tags | On |
+| Pronunciation Source | `Smart (Youdao word + Microsoft neural sentence)` / `Microsoft Online Neural TTS` / `System Local TTS (offline)` | `Smart` |
+| Auto Pronunciation | Auto-play pronunciation for words/phrases (sentences are manual) | Off |
+| Pronunciation Accent | `US English (US)` / `UK English (UK)` | `US English` |
+| Reading Speed | `0.8x` / `0.9x` / `1.0x` / `1.1x` / `1.2x` (neural & local TTS) | `1.0x` |
+| US Neural Voice | `Aria` / `Jenny` / `Guy` (with Preview button) | `Aria` |
+| UK Neural Voice | `Sonia` / `Ryan` (with Preview button) | `Sonia` |
+| Chinese Neural Voice | `Xiaoxiao` / `Yunxi` / `Xiaoyi` / `Yunyang` / `Yunjian` (with Preview button) | `Xiaoxiao` |
 
 ## Tech Stack
 
 - **Language**: TypeScript
 - **Bundler**: esbuild
-- **API**: Obsidian `requestUrl()` (bypasses CORS)
+- **Testing**: Vitest + jsdom
+- **Networking**: Obsidian `requestUrl()` (HTTP/CORS-free) + Node.js `net` / `tls` (Microsoft Edge Read Aloud v2 WebSocket TTS)
 
 ## Project Structure
 
-```
+```text
 src/
-├── main.ts                       # Plugin main entry
-├── settings.ts                   # Settings interface
-├── tts.ts                        # Pronunciation (Web Speech API)
-├── translator-mymemory.ts        # MyMemory Translation API
-├── translator-bing.ts            # Bing Dictionary
-└── translator-youdao-integrated.ts # Youdao Dictionary (Integrated Plus + Webpage)
+├── main.ts                  # Plugin entry, lifecycle, command & multi-window watching
+├── settings.ts              # Card-style settings tab
+├── official-api.ts          # Third-party integration API (getOfficialAPI)
+├── weave-bridge.ts          # Optional Weave detection & vocabulary card bridge
+├── weave-actions.ts         # Popover Weave deck picker & save actions
+├── shared/                  # Shared DOM, HTTP, clock, and guard utilities
+└── fingertip/
+    ├── classifier.ts        # Word vs. sentence classification & direction detection
+    ├── router.ts            # Lookup routing & free sentence fallback chain
+    ├── youdao.ts            # Youdao Dictionary (Plus API + webpage fallback)
+    ├── sentence-engines.ts  # Youdao / Microsoft / Tencent / Google / MyMemory engines
+    ├── bing-session.ts      # Bing translator session & auth token cache
+    ├── engine-http.ts       # Timeout, abort, and structured error handling
+    ├── controller.ts        # Multi-window selection & playback coordination
+    ├── popover.ts           # Dictionary & sentence popover UI
+    ├── popover-highlighter.ts # Word-by-word synced TTS highlighting
+    ├── tts.ts               # Smart audio scheduler (Youdao / Neural / Browser)
+    ├── edge-tts.ts          # Microsoft Edge Read Aloud v2 WebSocket synthesis
+    ├── tts-chunker.ts       # Long-text chunking & SSML builder
+    ├── tts-normalizer.ts    # Symbol cleanup & compound identifier expansion
+    └── types.ts             # Settings schema, defaults & allowlist sanitizer
 
-styles.css                        # Popover styles
-manifest.json                     # Plugin manifest
+tests/                       # Vitest unit & plugin integration tests
+scripts/release-notes.cjs    # CHANGELOG-based GitHub Release notes generator
+styles.css                   # Popover and settings card styles
+manifest.json                # Plugin manifest
+CHANGELOG.md                 # Release changelog
 ```
 
-## Translation Services
+## Translation & TTS Services
 
-| Service | Free Quota | API Key | Dictionary Format | Notes |
-|---------|------------|---------|-------------------|-------|
-| Bing Dictionary | Unlimited | Not needed | Part of speech | Recommended |
-| Youdao Dictionary | Unlimited | Not needed | Collins/Exam/Category | Auto fallback |
-| MyMemory | 1000/day | Not needed | None | - |
+### Word & Phrase Lookup
 
-**Youdao Features**:
-- Prefers Plus API for richer data
-- Auto switches to webpage version when Plus API returns no match
-- Displays exam category tags (CET-4, CET-6, Gaokao, IELTS, TOEFL, etc.)
-- Shows US/UK accent labels for phonetics
+- **Youdao Dictionary** — Queries `/jsonapi_s` (Plus API) first for rich definitions, US/UK phonetics, and exam tags; automatically falls back to `/w/` webpage parsing if Plus returns no match.
+
+### Sentence Translation (up to 2,000 characters, no API key)
+
+| Engine | Notes |
+|--------|-------|
+| Auto (Default) | Prefers Youdao for ≤500-char CN/EN text, then falls back through Microsoft → Tencent TranSmart → MyMemory (≤450 chars) |
+| Youdao Translate | Free, direct access in mainland China |
+| Microsoft Translate | Edge direct endpoint with Bing web fallback |
+| Tencent TranSmart | Free, direct access in mainland China |
+| Google Translate | Free (may require a proxy in mainland China) |
 
 ## Developer Guide
 
 ```bash
-# Install dependencies
+# Install dependencies (Node.js 22 recommended)
 npm install
 
-# Development mode (watch for changes and auto-compile)
+# Development mode (watch & inline sourcemap)
 npm run dev
 
-# Production build
+# Lint, typecheck, build, and test
+npm run lint
+npm run typecheck
 npm run build
+npm test
 ```
 
 ## License
@@ -124,6 +155,7 @@ BSD-0
 ## References
 
 - [Obsidian Plugin Development Docs](https://docs.obsidian.md)
-- [Youdao Dictionary API](https://dict.youdao.com)
-- [Bing Dictionary](https://dict.bing.com)
-- [MyMemory Translation API](https://mymemory.translated.net/doc/spec.php)
+- [Youdao Dictionary](https://dict.youdao.com)
+- [Microsoft Translator](https://www.bing.com/translator)
+- [Tencent TranSmart](https://transmart.qq.com)
+- [Google Translate](https://translate.google.com)
