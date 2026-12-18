@@ -40,7 +40,7 @@ function createTestPlugin(opts?: {
   const plugin = new FingertipTranslationPlugin(mockApp, {
     id: "fingertip-translation",
     name: "Fingertip Translation",
-    version: "1.3.0",
+    version: "1.3.1",
     minAppVersion: "1.12.7",
     description: "",
     author: "amos",
@@ -314,7 +314,7 @@ describe("独立插件生命周期、向后兼容、Weave 集成、官方 API �
     const api = plugin.getOfficialAPI();
     expect(api.getInfo()).toEqual({
       apiVersion: "1",
-      pluginVersion: "1.3.0",
+      pluginVersion: "1.3.1",
       capabilities: { lookup: true, speak: true },
     });
     expect(api.getPlaybackPrefs()).toMatchObject({

@@ -40,6 +40,7 @@ export default tseslint.config(
 		"version-bump.mjs",
 		"versions.json",
 		"main.js",
+		"scripts/**",
 		"tests/**",
 		"vitest.config.ts",
 		".claude/**",

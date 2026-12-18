@@ -1,111 +1,150 @@
-# =============================================================================
-# 文件名: release.yml
-# 功能描述: 自动化发布流程 - 当推送 Git tag 时自动构建并创建 GitHub Release
-#
-# 触发条件:
-#   - 推送任意 Git tag 到远程仓库时触发
-#   - 使用 pattern: '*' 匹配所有 tag
-#
-# 主要功能:
-#   - 安装依赖并构建项目
-#   - 使用 softprops/action-gh-release 创建 GitHub Release
-#   - 上传构建产物（main.js, manifest.json, styles.css）
-#
-# 安全实践:
-#   - 使用精确的 commit SHA 而非版本标签（防止供应链攻击）
-#   - 支持 GitHub provenance attestation
-#
-# 依赖/要求:
-#   - Node.js 24.x
-#   - softprops/action-gh-release@v2
-#   - Git tag 命名规范：**不带 `v` 前缀**（如：1.0.0）
-# =============================================================================
+name: Release on version tag
 
-name: Release Obsidian plugin
+# 打 tag 即发版：push 形如 1.3.1 的 tag → 校验 → 构建 → 创建正式 Release 并上传三个产物。
+# 约定：版本号必须与 manifest.json 的 version 完全一致，且不带 v 前缀。
+# 只匹配数字开头的 tag，避免误推 v1.3.1 之类的标签触发。
+#
+# 也支持手动运行（Actions → Release on version tag → Run workflow）：
+# 适用场景是补发一次漏掉的 tag 事件，或仓库刚从 fork 启用 Actions。
+# 手动运行时必填版本号，且对应 tag 必须已存在。
 
 on:
   push:
-    tags:
-      - '*'
-      
-permissions: read-all
+    tags: ['[0-9]*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '要发布的版本号，须与 manifest.json 一致且 tag 已推送（例如 1.3.1）'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.version || github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
-  build:
+  release:
     runs-on: ubuntu-latest
-
     permissions:
       contents: write
-      attestations: write
       id-token: write
-
+      attestations: write
     steps:
-      # ------------------------------------------------------------------------
-      # 步骤1: 检出代码
-      # ------------------------------------------------------------------------
-      - name: Checkout code
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-
-      # ------------------------------------------------------------------------
-      # 步骤2: 设置 Node.js 24 环境
-      # ------------------------------------------------------------------------
-      - name: Use Node.js
-        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          node-version: '24.x'
-          cache: npm
+          persist-credentials: false
+          # 需要历史与 tag 才能找到上一个版本，用于生成 compare 链接。
+          fetch-depth: 0
+          fetch-tags: true
 
-      # ------------------------------------------------------------------------
-      # 步骤3: 安装依赖并构建
-      # ------------------------------------------------------------------------
-      - name: Build plugin
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Resolve version
         run: |
-          npm ci
-          npm run build
+          VERSION="${{ inputs.version }}"
+          if [ -z "$VERSION" ]; then VERSION="$GITHUB_REF_NAME"; fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "准备发布 $VERSION"
 
-      # ------------------------------------------------------------------------
-      # 步骤4: 生成 release notes
-      # ------------------------------------------------------------------------
-      - name: Generate release notes
-        id: release_notes
+      # 产物必须由源码重现：安装、检查、构建、测试，与 ci.yml 保持一致。
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test
+      - name: Verify release assets and tracked metadata
         run: |
-          # 获取前一个 tag
-          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
+          test -s main.js && test -s manifest.json && test -s styles.css
+          git diff --exit-code -- manifest.json styles.css
 
-          # 生成 changelog
-          if [ -n "$PREV_TAG" ]; then
-            CHANGELOG=$(git log $PREV_TAG..HEAD --pretty=format:"- %s" --no-merges | grep -v "^- ${{ github.ref_name }}" || true)
-          else
-            CHANGELOG=$(git log --pretty=format:"- %s" --no-merges | head -20)
+      - name: Check version matches manifest and tag
+        run: |
+          MANIFEST_VERSION=$(node -p "require('./manifest.json').version")
+          if [ "$VERSION" != "$MANIFEST_VERSION" ]; then
+            echo "发布版本 $VERSION 与 manifest.json 的 $MANIFEST_VERSION 不一致，已中止" >&2
+            exit 1
+          fi
+          if ! git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null; then
+            echo "本地没有 tag $VERSION，请先 git push origin $VERSION" >&2
+            exit 1
           fi
 
-          # 写入文件（不使用引号，让变量展开）
-          cat << RELEASENOTES > release-notes.md
-          # What's Changed
-          ${CHANGELOG}
+      # 正文取自 CHANGELOG.md 的对应段落；缺失或为空时直接失败，避免发出空白说明。
+      - name: Build release notes from CHANGELOG
+        run: |
+          PREVIOUS_TAG=$(git describe --tags --abbrev=0 --match '[0-9]*' "$VERSION^" 2>/dev/null || true)
+          PREVIOUS_TAG="$PREVIOUS_TAG" node scripts/release-notes.cjs "$VERSION" > release-notes.md
+          echo "----- release-notes.md -----"
+          cat release-notes.md
 
-          **Full Changelog**: https://github.com/${{ github.repository }}/compare/${PREV_TAG}...${{ github.ref_name }}
-          RELEASENOTES
+      - name: Create release with plugin assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Obsidian 与 BRAT 只认 Release 里直接挂的 main.js / manifest.json / styles.css，
+          # GitHub 自动附带的 Source code.zip 不能当插件包用。
+          publish_release() {
+            EXISTING=$(gh release view "$VERSION" --json isDraft --jq '.isDraft' 2>/dev/null || echo "missing")
+            if [ "$EXISTING" = "false" ]; then
+              echo "Release $VERSION 已正式发布，不覆盖已有产物" >&2
+              return 2
+            fi
+            if [ "$EXISTING" = "true" ]; then
+              echo "发现同名草稿 Release，补齐三件套后发布"
+              gh release upload "$VERSION" main.js manifest.json styles.css --clobber &&
+              gh release edit "$VERSION" \
+                --draft=false \
+                --title "$VERSION" \
+                --notes-file release-notes.md \
+                --latest
+            else
+              gh release create "$VERSION" \
+                main.js manifest.json styles.css \
+                --verify-tag \
+                --title "$VERSION" \
+                --notes-file release-notes.md \
+                --latest
+            fi
+          }
 
-      # ------------------------------------------------------------------------
-      # 步骤5: Attest release assets
-      # ------------------------------------------------------------------------
-      - name: Attest release assets
-        uses: actions/attest@59d89421af93a897026c735860bf21b6eb4f7b26 # v4
+          MAX_ATTEMPTS=3
+          for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
+            if publish_release; then
+              exit 0
+            else
+              rc=$?
+            fi
+            if [ "$rc" -eq 2 ]; then
+              exit 1
+            fi
+            if [ "$attempt" -lt "$MAX_ATTEMPTS" ]; then
+              wait_sec=$((attempt * 5))
+              echo "创建 Release 第 ${attempt}/${MAX_ATTEMPTS} 次失败（退出码 ${rc}），${wait_sec} 秒后重试..." >&2
+              sleep "$wait_sec"
+            fi
+          done
+          echo "创建 Release 连续失败 ${MAX_ATTEMPTS} 次，已中止" >&2
+          exit 1
+
+      - name: Generate artifact attestations
+        uses: actions/attest-build-provenance@v2
         with:
           subject-path: |
             main.js
             manifest.json
             styles.css
 
-      # ------------------------------------------------------------------------
-      # 步骤6: 创建 GitHub Release
-      # ------------------------------------------------------------------------
-      - name: Create release
-        uses: softprops/action-gh-release@v2
-        with:
-          body_path: release-notes.md
-          files: |
-            main.js
-            manifest.json
-            styles.css
+      - name: Verify uploaded assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$VERSION" --json tagName,isDraft,assets \
+            --jq '"tag=\(.tagName) draft=\(.isDraft)", (.assets[] | "\(.name) \(.size) bytes")'
+          for f in main.js manifest.json styles.css; do
+            gh release view "$VERSION" --json assets --jq '.assets[].name' | grep -qx "$f" \
+              || { echo "缺少产物 $f" >&2; exit 1; }
+          done

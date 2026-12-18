@@ -1,7 +1,7 @@
 {
 	"id": "fingertip-translation",
 	"name": "Fingertip Translation",
-	"version": "1.3.0",
+	"version": "1.3.1",
 	"minAppVersion": "1.12.7",
 	"description": "Translate selected words or sentences into Chinese/English using Youdao Dictionary and multiple free sentence engines, with built-in pronunciation and Microsoft neural TTS.",
 	"author": "amos",
