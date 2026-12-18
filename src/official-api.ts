@@ -1,194 +1,176 @@
-import { translate as translateBing } from "./translator-bing";
-import { translate as translateYoudao } from "./translator-youdao-integrated";
-import { translate as translateMymemory } from "./translator-mymemory";
-import type { TranslationPluginSettings } from "./settings";
-import { speakSmart, speakWithBrowser } from "./tts";
+import {
+  detectDirection,
+  translateMicrosoft,
+  translateMyMemory,
+  translateSelection,
+  type FingertipAccent,
+  type FingertipConfig,
+  type FingertipTtsService,
+} from "./fingertip";
 import { FINGERTIP_TERM_MARKER_RE } from "./weave-bridge";
 
 export interface FingertipDictionaryLookupResult {
-	ok: boolean;
-	term: string;
-	translation: string;
-	meanings?: Array<{ pos: string; def: string }>;
-	phonetics?: { us?: string; uk?: string };
-	categories?: string[];
-	source?: "plus" | "webpage" | "bing" | "mymemory";
-	error?: string;
+  ok: boolean;
+  term: string;
+  translation: string;
+  meanings?: Array<{ pos: string; def: string }>;
+  phonetics?: { us?: string; uk?: string };
+  categories?: string[];
+  source?: "plus" | "webpage" | "bing" | "mymemory";
+  error?: string;
 }
 
 export interface FingertipOfficialAPIInfo {
-	apiVersion: string;
-	pluginVersion: string;
-	capabilities: {
-		lookup: boolean;
-		speak: boolean;
-	};
+  apiVersion: string;
+  pluginVersion: string;
+  capabilities: {
+    lookup: boolean;
+    speak: boolean;
+  };
 }
 
 /** 供 Weave 等宿主只读遵循的发音/词典偏好（不暴露写设置） */
 export interface FingertipPlaybackPrefs {
-	autoPlayTTS: boolean;
-	accent: "us" | "uk";
-	ttsService: "youdao" | "browser";
-	translationService: "mymemory" | "bing" | "youdao";
-	showPhonetic: boolean;
-	phoneticMode: "single" | "both";
-	showCategory: boolean;
+  autoPlayTTS: boolean;
+  accent: FingertipAccent;
+  ttsService: FingertipTtsService;
+  translationService: "mymemory" | "bing" | "youdao";
+  showPhonetic: boolean;
+  phoneticMode: "single" | "both";
+  showCategory: boolean;
 }
 
 export interface FingertipOfficialAPI {
-	getInfo(): FingertipOfficialAPIInfo;
-	getPlaybackPrefs(): FingertipPlaybackPrefs;
-	lookup(
-		term: string,
-		options?: {
-			service?: "youdao" | "bing" | "mymemory";
-			fromLang?: string;
-			toLang?: string;
-		}
-	): Promise<FingertipDictionaryLookupResult>;
-	/** accent 省略时使用插件「发音口音」设置 */
-	speak(term: string, options?: { accent?: "us" | "uk" }): void;
-	shouldAutoPlay(): boolean;
-	parseMarker(content: string): { term: string } | null;
-}
-
-function asCategories(value: unknown): string[] | undefined {
-	if (!Array.isArray(value)) {
-		return undefined;
-	}
-	const categories = value.filter((item): item is string => typeof item === "string");
-	return categories.length > 0 ? categories : undefined;
-}
-
-function asSource(
-	service: "youdao" | "bing" | "mymemory",
-	raw: unknown
-): FingertipDictionaryLookupResult["source"] {
-	if (service === "bing") {
-		return "bing";
-	}
-	if (service === "mymemory") {
-		return "mymemory";
-	}
-	return raw === "plus" || raw === "webpage" ? raw : undefined;
+  getInfo(): FingertipOfficialAPIInfo;
+  getPlaybackPrefs(): FingertipPlaybackPrefs;
+  lookup(
+    term: string,
+    options?: {
+      service?: "youdao" | "bing" | "mymemory";
+      fromLang?: string;
+      toLang?: string;
+    },
+  ): Promise<FingertipDictionaryLookupResult>;
+  /** accent 省略时使用插件「发音口音」设置 */
+  speak(term: string, options?: { accent?: FingertipAccent }): void;
+  shouldAutoPlay(): boolean;
+  parseMarker(content: string): { term: string } | null;
 }
 
 export function createFingertipOfficialAPI(input: {
-	pluginVersion: string;
-	getSettings: () => TranslationPluginSettings;
+  pluginVersion: string;
+  getSettings: () => FingertipConfig;
+  playTTS: (term: string, accent?: FingertipAccent) => void;
 }): FingertipOfficialAPI {
-	return {
-		getInfo() {
-			return {
-				apiVersion: "1",
-				pluginVersion: input.pluginVersion,
-				capabilities: { lookup: true, speak: true },
-			};
-		},
+  return {
+    getInfo() {
+      return {
+        apiVersion: "1",
+        pluginVersion: input.pluginVersion,
+        capabilities: { lookup: true, speak: true },
+      };
+    },
 
-		getPlaybackPrefs() {
-			const settings = input.getSettings();
-			return {
-				autoPlayTTS: Boolean(settings.autoPlayTTS),
-				accent: settings.accent === "uk" ? "uk" : "us",
-				ttsService: settings.ttsService === "browser" ? "browser" : "youdao",
-				translationService: settings.translationService || "youdao",
-				showPhonetic: settings.showPhonetic !== false,
-				phoneticMode: settings.phoneticMode === "single" ? "single" : "both",
-				showCategory: settings.showCategory !== false,
-			};
-		},
+    getPlaybackPrefs() {
+      const settings = input.getSettings();
+      return {
+        autoPlayTTS: Boolean(settings.autoPlayTTS),
+        accent: settings.accent === "uk" ? "uk" : "us",
+        ttsService: settings.ttsService,
+        translationService: "youdao",
+        showPhonetic: settings.showPhonetic !== false,
+        phoneticMode: settings.phoneticMode === "single" ? "single" : "both",
+        showCategory: settings.showCategory !== false,
+      };
+    },
 
-		speak(term, options) {
-			const cleaned = String(term || "").trim();
-			if (!cleaned) {
-				return;
-			}
-			const settings = input.getSettings();
-			const accent = options?.accent || settings.accent || "us";
-			if (settings.ttsService === "browser") {
-				speakWithBrowser(cleaned, accent);
-			} else {
-				speakSmart(cleaned, accent);
-			}
-		},
+    speak(term, options) {
+      const cleaned = String(term || "").trim();
+      if (!cleaned) {
+        return;
+      }
+      input.playTTS(cleaned, options?.accent);
+    },
 
-		shouldAutoPlay() {
-			return Boolean(input.getSettings().autoPlayTTS);
-		},
+    shouldAutoPlay() {
+      return Boolean(input.getSettings().autoPlayTTS);
+    },
 
-		async lookup(term, options): Promise<FingertipDictionaryLookupResult> {
-			const cleaned = String(term || "").trim();
-			if (!cleaned) {
-				return {
-					ok: false,
-					term: "",
-					translation: "",
-					error: "词条为空",
-				};
-			}
+    async lookup(term, options): Promise<FingertipDictionaryLookupResult> {
+      const cleaned = String(term || "").trim();
+      if (!cleaned) {
+        return {
+          ok: false,
+          term: "",
+          translation: "",
+          error: "词条为空",
+        };
+      }
 
-			const settings = input.getSettings();
-			const service =
-				options?.service ||
-				settings.translationService ||
-				"youdao";
-			const fromLang = options?.fromLang || "auto";
-			const toLang = options?.toLang || "zh-CN";
+      const settings = input.getSettings();
+      const service = options?.service;
 
-			try {
-				const result =
-					service === "bing"
-						? await translateBing(cleaned, fromLang, toLang)
-						: service === "mymemory"
-							? await translateMymemory(cleaned, fromLang, toLang)
-							: await translateYoudao(cleaned, fromLang, toLang);
+      try {
+        if (service === "bing") {
+          const res = await translateMicrosoft(cleaned, detectDirection(cleaned));
+          return {
+            ok: true,
+            term: cleaned,
+            translation: res.translation,
+            source: "bing",
+          };
+        }
 
-				const categories = asCategories(
-					"categories" in result ? (result as { categories?: unknown }).categories : undefined
-				);
-				const source = asSource(
-					service,
-					"source" in result ? (result as { source?: unknown }).source : undefined
-				);
+        if (service === "mymemory") {
+          const res = await translateMyMemory(cleaned, detectDirection(cleaned));
+          return {
+            ok: true,
+            term: cleaned,
+            translation: res.translation,
+            source: "mymemory",
+          };
+        }
 
-				if (result.error) {
-					return {
-						ok: false,
-						term: cleaned,
-						translation: result.translation || "",
-						meanings: result.meanings,
-						phonetics: result.phonetics,
-						categories,
-						source,
-						error: result.error,
-					};
-				}
+        const result = await translateSelection(cleaned, {
+          sentenceEngine: settings.sentenceEngine,
+        });
 
-				return {
-					ok: true,
-					term: cleaned,
-					translation: result.translation || "",
-					meanings: result.meanings,
-					phonetics: result.phonetics,
-					categories,
-					source,
-				};
-			} catch (error) {
-				return {
-					ok: false,
-					term: cleaned,
-					translation: "",
-					error: error instanceof Error ? error.message : String(error),
-				};
-			}
-		},
+        if (result.error) {
+          return {
+            ok: false,
+            term: cleaned,
+            translation: result.translation || "",
+            meanings: result.meanings,
+            phonetics: result.phonetics,
+            categories: result.categories,
+            source: result.phoneticSource,
+            error: result.error,
+          };
+        }
 
-		parseMarker(content) {
-			const match = String(content || "").match(FINGERTIP_TERM_MARKER_RE);
-			const parsed = match?.[1]?.trim();
-			return parsed ? { term: parsed } : null;
-		},
-	};
+        return {
+          ok: true,
+          term: cleaned,
+          translation: result.translation || "",
+          meanings: result.meanings,
+          phonetics: result.phonetics,
+          categories: result.categories,
+          source: result.phoneticSource,
+        };
+      } catch (error) {
+        return {
+          ok: false,
+          term: cleaned,
+          translation: "",
+          error: error instanceof Error ? error.message : String(error),
+        };
+      }
+    },
+
+    parseMarker(content) {
+      const match = String(content || "").match(FINGERTIP_TERM_MARKER_RE);
+      const parsed = match?.[1]?.trim();
+      return parsed ? { term: parsed } : null;
+    },
+  };
 }

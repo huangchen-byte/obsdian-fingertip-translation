@@ -1,9 +1,9 @@
 {
 	"id": "fingertip-translation",
 	"name": "Fingertip Translation",
-	"version": "1.1.0",
+	"version": "1.3.0",
 	"minAppVersion": "1.12.7",
-	"description": "Translate selected text into your language. Supports Bing Dictionary, Youdao, and MyMemory with built-in pronunciation.",
+	"description": "Translate selected words or sentences into Chinese/English using Youdao Dictionary and multiple free sentence engines, with built-in pronunciation and Microsoft neural TTS.",
 	"author": "amos",
-	"isDesktopOnly": false
+	"isDesktopOnly": true
 }

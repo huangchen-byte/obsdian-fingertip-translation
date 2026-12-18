@@ -1,328 +1,634 @@
 /*
- * 划词翻译插件样式
- * Fingertip Translation Plugin
+ * Fingertip Translation Plugin Styles
  */
 
-/* 翻译悬浮窗容器 */
+/* ── 1. 划词翻译悬浮窗（作用域严格限定在 .fingertip-translation-popover） ── */
+
 .fingertip-translation-popover {
-	position: absolute;
-	z-index: 10000;
-	background: var(--background-secondary);
-	border: 1px solid var(--border-color);
-	border-radius: 8px;
-	padding: 8px 10px;
-	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-	min-width: 0;
-	width: max-content;
-	max-width: 420px;
-	font-size: 13px;
-	line-height: 1.6;
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
-	animation: fingertip-translation-fadein 0.15s ease-out;
-	touch-action: none;
-	user-select: none;
+  position: fixed;
+  z-index: 10000;
+  background: var(--background-secondary);
+  border: 1px solid var(--border-color, var(--background-modifier-border));
+  border-radius: 8px;
+  padding: 8px 10px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  min-width: 0;
+  width: max-content;
+  max-width: 420px;
+  font-size: 13px;
+  line-height: 1.6;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: fingertip-translation-fadein 0.15s ease-out;
+  touch-action: none;
+  user-select: none;
 }
 
-/* 悬浮窗淡入动画 */
-@keyframes fingertip-translation-fadein {
-	from {
-		opacity: 0;
-		transform: translateY(3px);
-	}
-	to {
-		opacity: 1;
-		transform: translateY(0);
-	}
+.fingertip-translation-popover.fingertip-translation-error {
+  border-color: var(--text-error);
 }
 
-/* 第一行：单词 + 发音按钮 */
-.popover-header {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	cursor: grab;
-}
-
-.popover-header:active {
-	cursor: grabbing;
-}
-
-/* 原文样式 - 加粗、稍大 */
-.popover-original {
-	color: var(--text-normal);
-	font-weight: 600;
-	font-size: 15px;
-	line-height: 1.4;
-}
-
-/* 发音按钮 - 无边框，18px */
-button.fingertip-translation-tts {
-	background: none;
-	border: none;
-	outline: none;
-	box-shadow: none;
-}
-
-.fingertip-translation-tts {
-	cursor: pointer;
-	padding: 0;
-	color: var(--text-muted);
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	transition: color 0.15s ease;
-}
-
-button.fingertip-translation-tts svg {
-	width: 18px;
-	height: 18px;
-}
-
-.fingertip-translation-tts:hover {
-	color: var(--text-normal);
-}
-
-.fingertip-translation-tts:active {
-	color: var(--text-primary);
-}
-
-/* 内容容器 - 用于拖拽 */
-.popover-content {
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
-	cursor: default;
-	max-width: 100%;
-}
-
-/* 翻译文本 */
-.popover-translation {
-	color: var(--text-normal);
-	word-break: break-word;
-	line-height: 1.5;
-	max-width: 100%;
-}
-
-/* 词性样式 - 天蓝色 */
-.popover-translation .pos {
-	color: #5ba3c0;
-	font-style: normal;
-	font-weight: 500;
-}
-
-/* 翻译悬浮窗错误状态 */
-.fingertip-translation-error {
-	position: absolute;
-	z-index: 10000;
-	background: var(--background-secondary);
-	border: 1px solid var(--text-error);
-	border-radius: 8px;
-	padding: 8px 10px;
-	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-	min-width: 0;
-	width: max-content;
-	font-size: 13px;
-	line-height: 1.6;
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
-	animation: fingertip-translation-fadein 0.15s ease-out;
-	touch-action: none;
-	user-select: none;
-}
-
-/* 音标样式 - 放在单词下一行 */
-.popover-phonetic {
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
-}
-
-.phonetic-line {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-}
-
-.phonetic-item {
-	display: inline-flex;
-	align-items: center;
-	gap: 4px;
-}
-
-/* 音标样式 - 斜体 [] 包起来 */
-.phonetic-text {
-	font-size: 12px;
-	color: var(--text-muted);
-	font-style: italic;
-}
-
-.phonetic-text::before {
-	content: "[";
-}
-
-.phonetic-text::after {
-	content: "]";
-}
-
-/* 美/英 标识 */
-.phonetic-accent {
-	font-size: 10px;
-	color: var(--text-faint);
-	font-style: normal;
-	margin-right: 2px;
-}
-
-/* 音标文本 - 普通样式（无斜体[]） */
-.phonetic-text.plain {
-	font-style: normal;
-}
-
-.phonetic-text.plain::before,
-.phonetic-text.plain::after {
-	content: none;
-}
-
-/* 音标行的小喇叭按钮 */
-button.phonetic-tts {
-	background: none;
-	border: none;
-	outline: none;
-	box-shadow: none;
-}
-
-.phonetic-tts {
-	cursor: pointer;
-	padding: 0;
-	color: var(--text-faint);
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	transition: color 0.15s ease;
-}
-
-button.phonetic-tts svg {
-	width: 14px;
-	height: 14px;
-}
-
-/* 单词类别标签（CET-4、CET-6、TOEFL 等） */
-.popover-categories {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 4px;
-	padding: 2px 0;
-}
-
-/* 类别标签样式 - 胶囊形状 */
-.category-tag {
-	font-size: 10px;
-	padding: 1px 6px;
-	border-radius: 10px;
-	background: var(--interactive-normal);
-	color: var(--text-muted);
-	font-weight: 500;
-	letter-spacing: 0.02em;
-	white-space: nowrap;
-}
-
-/* 考试类型标签 - 用不同颜色区分 */
-.category-tag[data-level="中考"],
-.category-tag[data-level="高考"] {
-	background: rgba(91, 163, 192, 0.15);
-	color: #5ba3c0;
-}
-
-.category-tag[data-level="CET4"],
-.category-tag[data-level="CET6"] {
-	background: rgba(150, 120, 200, 0.15);
-	color: #9678c8;
-}
-
-.category-tag[data-level="TEM4"],
-.category-tag[data-level="TEM8"] {
-	background: rgba(200, 150, 100, 0.15);
-	color: #c89664;
-}
-
-.category-tag[data-level="IELTS"],
-.category-tag[data-level="TOEFL"],
-.category-tag[data-level="GRE"] {
-	background: rgba(220, 100, 100, 0.15);
-	color: #dc6464;
-}
-
-.category-tag[data-level="考研"] {
-	background: rgba(80, 160, 100, 0.15);
-	color: #50a064;
-}
-
-.fingertip-translation-error .popover-original,
-.fingertip-translation-error .popover-translation {
-	color: var(--text-error);
-}
-
-/* 拖拽状态样式 */
 .fingertip-translation-popover.popover-dragging {
-	cursor: grabbing;
+  cursor: grabbing;
 }
 
-/* Weave 可选：加入复习（仅当检测到 Weave 时渲染） */
-.popover-actions {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 8px;
-	padding-top: 2px;
-	border-top: 1px solid var(--background-modifier-border);
-	margin-top: 2px;
+@keyframes fingertip-translation-fadein {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.popover-weave-deck {
-	flex: 1;
-	min-width: 0;
-	font-size: 11px;
-	line-height: 1.3;
-	color: var(--text-muted);
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+.fingertip-translation-popover .popover-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: grab;
 }
 
-button.fingertip-weave-save-btn {
-	display: inline-flex;
-	align-items: center;
-	gap: 4px;
-	flex-shrink: 0;
-	margin-left: auto;
-	background: transparent;
-	border: none;
-	box-shadow: none;
-	outline: none;
-	cursor: pointer;
-	padding: 2px 6px;
-	border-radius: var(--clickable-icon-radius, 4px);
-	color: var(--text-muted);
-	font-size: 12px;
-	line-height: 1.3;
-	transition: background-color 0.15s ease, color 0.15s ease;
+.fingertip-translation-popover .popover-header:active {
+  cursor: grabbing;
 }
 
-button.fingertip-weave-save-btn:hover:not(:disabled) {
-	background: var(--background-modifier-hover);
-	color: var(--text-normal);
+.fingertip-translation-popover .popover-original {
+  color: var(--text-normal);
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.4;
 }
 
-button.fingertip-weave-save-btn:disabled {
-	opacity: 0.7;
-	cursor: default;
+.fingertip-translation-popover button.fingertip-translation-tts {
+  background: none;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  cursor: pointer;
+  padding: 0;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s ease;
 }
 
-button.fingertip-weave-save-btn svg {
-	width: 14px;
-	height: 14px;
-	flex-shrink: 0;
+.fingertip-translation-popover button.fingertip-translation-tts svg {
+  width: 18px;
+  height: 18px;
 }
 
+.fingertip-translation-popover button.fingertip-translation-tts:hover {
+  color: var(--text-normal);
+}
+
+.fingertip-translation-popover button.fingertip-translation-tts:active {
+  color: var(--text-accent);
+}
+
+.fingertip-translation-popover button.fingertip-translation-tts .tts-icon-spinner {
+  display: none;
+}
+
+.fingertip-translation-popover button.fingertip-translation-tts.is-loading {
+  color: var(--text-accent);
+  cursor: progress;
+}
+
+.fingertip-translation-popover button.fingertip-translation-tts.is-loading .tts-icon-speaker {
+  display: none;
+}
+
+.fingertip-translation-popover button.fingertip-translation-tts.is-loading .tts-icon-spinner {
+  display: block;
+  animation: fingertip-tts-spin 0.75s linear infinite;
+}
+
+@keyframes fingertip-tts-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.fingertip-translation-popover .popover-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: default;
+  max-width: 100%;
+}
+
+.fingertip-translation-popover .popover-translation {
+  color: var(--text-normal);
+  word-break: break-word;
+  line-height: 1.5;
+  max-width: 100%;
+}
+
+.fingertip-translation-popover .popover-translation .pos {
+  color: #5ba3c0;
+  font-style: normal;
+  font-weight: 500;
+}
+
+.fingertip-translation-popover.fingertip-translation-error .popover-original,
+.fingertip-translation-popover.fingertip-translation-error .popover-translation {
+  color: var(--text-error);
+}
+
+.fingertip-translation-popover .popover-phonetic {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fingertip-translation-popover .phonetic-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fingertip-translation-popover .phonetic-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.fingertip-translation-popover .phonetic-text {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.fingertip-translation-popover .phonetic-text::before {
+  content: "[";
+}
+
+.fingertip-translation-popover .phonetic-text::after {
+  content: "]";
+}
+
+.fingertip-translation-popover .phonetic-text.plain {
+  font-style: normal;
+}
+
+.fingertip-translation-popover .phonetic-text.plain::before,
+.fingertip-translation-popover .phonetic-text.plain::after {
+  content: none;
+}
+
+.fingertip-translation-popover .phonetic-accent {
+  font-size: 10px;
+  color: var(--text-faint);
+  font-style: normal;
+  margin-right: 2px;
+}
+
+.fingertip-translation-popover button.phonetic-tts {
+  color: var(--text-faint);
+}
+
+.fingertip-translation-popover button.phonetic-tts svg {
+  width: 14px;
+  height: 14px;
+}
+
+.fingertip-translation-popover .popover-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 2px 0;
+}
+
+.fingertip-translation-popover .category-tag {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: var(--interactive-normal);
+  color: var(--text-muted);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.fingertip-translation-popover .category-tag[data-level="中考"],
+.fingertip-translation-popover .category-tag[data-level="高考"] {
+  background: rgba(91, 163, 192, 0.15);
+  color: #5ba3c0;
+}
+
+.fingertip-translation-popover .category-tag[data-level="CET4"],
+.fingertip-translation-popover .category-tag[data-level="CET6"] {
+  background: rgba(150, 120, 200, 0.15);
+  color: #9678c8;
+}
+
+.fingertip-translation-popover .category-tag[data-level="TEM4"],
+.fingertip-translation-popover .category-tag[data-level="TEM8"] {
+  background: rgba(200, 150, 100, 0.15);
+  color: #c89664;
+}
+
+.fingertip-translation-popover .category-tag[data-level="IELTS"],
+.fingertip-translation-popover .category-tag[data-level="TOEFL"],
+.fingertip-translation-popover .category-tag[data-level="GRE"] {
+  background: rgba(220, 100, 100, 0.15);
+  color: #dc6464;
+}
+
+.fingertip-translation-popover .category-tag[data-level="考研"] {
+  background: rgba(80, 160, 100, 0.15);
+  color: #50a064;
+}
+
+.fingertip-translation-popover.fingertip-mode-sentence {
+  max-width: 460px;
+  min-width: 240px;
+}
+
+.fingertip-translation-popover.fingertip-mode-sentence .popover-header {
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.fingertip-translation-popover .popover-original-clamped {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  flex: 1;
+  min-width: 0;
+}
+
+.fingertip-translation-popover .popover-original-clamped.is-tts-playing {
+  display: block;
+  -webkit-line-clamp: unset;
+  -webkit-box-orient: initial;
+  max-height: 112px;
+  overflow-y: auto;
+  padding-right: 4px;
+  cursor: default;
+}
+
+.fingertip-translation-popover .tts-token {
+  transition: color 0.12s ease;
+}
+
+.fingertip-translation-popover .popover-original .tts-token.is-tts-spoken,
+.fingertip-translation-popover .popover-translation .tts-token.is-tts-spoken {
+  color: var(--text-accent);
+}
+
+.fingertip-translation-popover.fingertip-mode-sentence .popover-content {
+  max-height: 260px;
+  overflow-y: auto;
+  gap: 6px;
+  user-select: text;
+  cursor: text;
+}
+
+.fingertip-translation-popover .popover-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+  padding: 2px 0;
+}
+
+.fingertip-translation-popover .popover-loading-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--interactive-accent);
+  animation: fingertip-loading-pulse 1s ease-in-out infinite;
+}
+
+@keyframes fingertip-loading-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.fingertip-translation-popover .popover-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--background-modifier-border);
+  font-size: 11px;
+}
+
+.fingertip-translation-popover .popover-engine-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--background-modifier-hover);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.fingertip-translation-popover .popover-engine-tag.is-fallback {
+  color: var(--text-warning);
+  background: rgba(217, 155, 38, 0.14);
+}
+
+.fingertip-translation-popover button.popover-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+  color: var(--text-normal);
+  font-size: 11px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.fingertip-translation-popover button.popover-copy-btn:hover {
+  background: var(--background-modifier-hover);
+}
+
+.fingertip-translation-popover button.popover-copy-btn.is-copied {
+  color: var(--text-success);
+  border-color: var(--text-success);
+}
+
+.fingertip-translation-popover .popover-footer-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fingertip-translation-popover button.popover-translation-tts {
+  padding: 2px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+  color: var(--text-muted);
+  height: 22px;
+}
+
+.fingertip-translation-popover button.popover-translation-tts svg {
+  width: 14px;
+  height: 14px;
+}
+
+.fingertip-translation-popover button.popover-translation-tts:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+/* ── 2. Weave 可选集成操作栏（仅当检测到 Weave 时渲染） ── */
+
+.fingertip-translation-popover .popover-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--background-modifier-border);
+  margin-top: 2px;
+}
+
+.fingertip-translation-popover .popover-weave-deck {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fingertip-translation-popover button.fingertip-weave-save-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  margin-left: auto;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  outline: none;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: var(--clickable-icon-radius, 4px);
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.3;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.fingertip-translation-popover button.fingertip-weave-save-btn:hover:not(:disabled) {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.fingertip-translation-popover button.fingertip-weave-save-btn:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.fingertip-translation-popover button.fingertip-weave-save-btn svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+/* ── 3. 设置页卡片式布局（作用域严格限定在 .ft-settings） ── */
+
+.ft-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 960px;
+  container-type: inline-size;
+  font-size: var(--font-ui-small);
+  line-height: 1.55;
+}
+
+.ft-settings[hidden],
+.ft-settings [hidden] {
+  display: none;
+}
+
+.ft-status-card {
+  padding: 0 18px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  background: var(--background-secondary);
+}
+
+.ft-status-card .setting-item {
+  border: 0;
+}
+
+.ft-card {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  background: var(--background-primary);
+  overflow: hidden;
+}
+
+.ft-card-head {
+  padding: 13px 18px 12px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+}
+
+.ft-card-title {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--text-normal);
+}
+
+.ft-card-desc {
+  margin: 3px 0 0;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.ft-card-body {
+  padding: 4px 18px 14px;
+}
+
+.ft-card-body > .setting-item:first-child {
+  border-top: 0;
+}
+
+.ft-card[data-disabled="true"] .ft-card-body {
+  opacity: 0.58;
+}
+
+.ft-sub-group {
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--background-modifier-border);
+}
+
+.ft-sub-group-title {
+  margin: 0 0 2px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-weight: 600;
+}
+
+.ft-settings .setting-item {
+  gap: 16px;
+  padding: 12px 0;
+  align-items: center;
+}
+
+.ft-settings .setting-item .setting-item-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-inline: 0;
+}
+
+.ft-settings .setting-item .setting-item-name {
+  overflow-wrap: anywhere;
+}
+
+.ft-settings .setting-item .setting-item-description {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.ft-settings .setting-item .setting-item-control {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.ft-settings .setting-item-control > :is(input[type="text"], input[type="password"], input[type="number"], select.dropdown) {
+  width: min(260px, 100%);
+  max-width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  box-sizing: border-box;
+  font-size: var(--font-ui-small);
+}
+
+.ft-settings .setting-item-control > select.dropdown {
+  padding: 5px 28px 5px 10px;
+  text-align: left;
+  text-align-last: left;
+}
+
+.ft-settings .setting-item.ft-control-combo .setting-item-control {
+  flex: 0 1 340px;
+  min-width: 240px;
+}
+
+.ft-settings .setting-item.ft-control-combo .setting-item-control > :is(input[type="text"], select.dropdown) {
+  flex: 1 1 180px;
+  width: auto;
+  min-width: 140px;
+}
+
+.ft-settings .setting-item.ft-control-combo .setting-item-control > button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.ft-settings button:focus-visible,
+.ft-settings input:focus-visible,
+.ft-settings select:focus-visible {
+  outline: 1px solid var(--text-muted);
+  outline-offset: 2px;
+}
+
+@container (max-width: 560px) {
+  .ft-settings .setting-item {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .ft-settings .setting-item .setting-item-info {
+    flex: 1 1 100%;
+  }
+
+  .ft-settings .setting-item .setting-item-control,
+  .ft-settings .setting-item.ft-control-combo .setting-item-control {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    margin-left: 0;
+  }
+
+  .ft-settings .setting-item-control > :is(input[type="text"], input[type="password"], input[type="number"], select.dropdown) {
+    width: 100%;
+  }
+}
