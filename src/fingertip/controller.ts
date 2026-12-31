@@ -1,6 +1,7 @@
 import { classifyLookupText, hasCjk } from "./classifier";
 import { FingertipPopover } from "./popover";
 import { translateSelection } from "./router";
+import { FingertipTriggerIcon } from "./trigger-icon";
 import { speakSmart, speakWithBrowser, stopAll, type TtsProgressEvent } from "./tts";
 import type { FingertipAccent, FingertipConfig } from "./types";
 import type { YoudaoMeaning, YoudaoPhonetics } from "./youdao";
@@ -20,6 +21,7 @@ export interface FingertipHost {
 
 interface DocumentListeners {
   mouseUp: (evt: MouseEvent) => void;
+  mouseDown: (evt: MouseEvent) => void;
   keyDown: (evt: KeyboardEvent) => void;
 }
 
@@ -28,6 +30,7 @@ interface DocumentListeners {
  */
 export class FingertipController {
   popover = new FingertipPopover();
+  triggerIcon = new FingertipTriggerIcon();
   private docs = new Map<Document, DocumentListeners>();
   private requestSeq = 0;
   private activeAbort: AbortController | null = null;
@@ -41,26 +44,38 @@ export class FingertipController {
     const mouseUp = (evt: MouseEvent) => {
       this.handleMouseUp(doc, evt);
     };
+    const mouseDown = (evt: MouseEvent) => {
+      const target = evt.target as HTMLElement | null;
+      if (evt.button !== 0 || !target?.closest?.(".fingertip-trigger-icon")) {
+        this.triggerIcon.hide();
+      }
+    };
     const keyDown = (evt: KeyboardEvent) => {
       if (evt.key === "Escape") {
         this.requestSeq++;
         this.cancelActiveRequest();
         this.lastDictPhoneticWord = null;
+        this.triggerIcon.hide();
         this.popover.hide();
       }
     };
 
     doc.addEventListener("mouseup", mouseUp);
+    doc.addEventListener("mousedown", mouseDown);
     doc.addEventListener("keydown", keyDown);
-    this.docs.set(doc, { mouseUp, keyDown });
+    this.docs.set(doc, { mouseUp, mouseDown, keyDown });
   }
 
   unwatchDocument(doc: Document): void {
     const listeners = this.docs.get(doc);
     if (!listeners) return;
     doc.removeEventListener("mouseup", listeners.mouseUp);
+    doc.removeEventListener("mousedown", listeners.mouseDown);
     doc.removeEventListener("keydown", listeners.keyDown);
     this.docs.delete(doc);
+    if (this.triggerIcon.getElement()?.ownerDocument === doc) {
+      this.triggerIcon.hide();
+    }
     if (this.popover.getElement()?.ownerDocument === doc) {
       this.popover.hide();
     }
@@ -72,8 +87,11 @@ export class FingertipController {
       this.requestSeq++;
       this.cancelActiveRequest();
       this.lastDictPhoneticWord = null;
+      this.triggerIcon.hide();
       this.popover.hide();
       stopAll();
+    } else if (cfg.triggerMode !== "icon") {
+      this.triggerIcon.hide();
     }
   }
 
@@ -110,6 +128,7 @@ export class FingertipController {
     for (const doc of [...this.docs.keys()]) {
       this.unwatchDocument(doc);
     }
+    this.triggerIcon.hide();
     this.popover.hide();
     stopAll();
   }
@@ -125,27 +144,54 @@ export class FingertipController {
     if (this.host.isStopped()) return;
     const cfg = this.host.getFingertipConfig();
     if (!cfg.enabled) return;
+    if (evt.button !== 0) return;
 
     const target = evt.target as HTMLElement | null;
-    if (target?.closest?.(".fingertip-translation-popover")) {
+    if (
+      target?.closest?.(".fingertip-translation-popover") ||
+      target?.closest?.(".fingertip-trigger-icon")
+    ) {
       return;
     }
 
     const win = doc.defaultView ?? (typeof window !== "undefined" ? window : undefined);
     const selection = win?.getSelection?.();
     const selectedText = selection?.toString().trim();
-    if (!selectedText) return;
+    if (!selectedText) {
+      this.triggerIcon.hide();
+      return;
+    }
 
     if (cfg.triggerMode === "ctrl" && !evt.ctrlKey) {
       return;
     }
 
-    if (!selection || selection.rangeCount === 0) return;
+    if (!selection || selection.rangeCount === 0) {
+      this.triggerIcon.hide();
+      return;
+    }
     const rect = selection.getRangeAt(0).getBoundingClientRect();
+
+    if (cfg.triggerMode === "icon") {
+      const pointer =
+        evt.clientX > 0 || evt.clientY > 0 ? { x: evt.clientX, y: evt.clientY } : undefined;
+      this.triggerIcon.show(
+        doc,
+        rect,
+        () => {
+          if (this.host.isStopped() || !this.host.getFingertipConfig().enabled) return;
+          void this.translateAndShow(doc, selectedText, rect);
+        },
+        pointer,
+      );
+      return;
+    }
+
     void this.translateAndShow(doc, selectedText, rect);
   }
 
   private async translateAndShow(doc: Document, text: string, rect: DOMRect): Promise<void> {
+    this.triggerIcon.hide();
     const seq = ++this.requestSeq;
     this.cancelActiveRequest();
     this.lastDictPhoneticWord = null;

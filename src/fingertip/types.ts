@@ -1,6 +1,6 @@
 import { isRecord } from "../shared";
 
-export type FingertipTriggerMode = "ctrl" | "auto";
+export type FingertipTriggerMode = "ctrl" | "auto" | "icon";
 export type FingertipTtsService = "youdao" | "bing" | "browser";
 export type FingertipAccent = "us" | "uk";
 export type FingertipPhoneticMode = "single" | "both";
@@ -17,6 +17,7 @@ export type FingertipTtsRate = "-20%" | "-10%" | "+0%" | "+10%" | "+20%";
 
 export const FINGERTIP_MAX_SENTENCE_LENGTH = 2000;
 
+const TRIGGER_MODES = new Set<FingertipTriggerMode>(["ctrl", "auto", "icon"]);
 const SENTENCE_ENGINES = new Set<FingertipSentenceEngine>([
   "auto",
   "youdao",
@@ -80,7 +81,10 @@ export function fingertipData(raw: unknown): FingertipConfig {
   if (!isRecord(raw)) return { ...FINGERTIP_DEFAULTS };
   return {
     enabled: typeof raw.enabled === "boolean" ? raw.enabled : FINGERTIP_DEFAULTS.enabled,
-    triggerMode: raw.triggerMode === "ctrl" || raw.triggerMode === "auto" ? raw.triggerMode : FINGERTIP_DEFAULTS.triggerMode,
+    triggerMode:
+      typeof raw.triggerMode === "string" && TRIGGER_MODES.has(raw.triggerMode as FingertipTriggerMode)
+        ? (raw.triggerMode as FingertipTriggerMode)
+        : FINGERTIP_DEFAULTS.triggerMode,
     sentenceEngine:
       typeof raw.sentenceEngine === "string" && SENTENCE_ENGINES.has(raw.sentenceEngine as FingertipSentenceEngine)
         ? (raw.sentenceEngine as FingertipSentenceEngine)

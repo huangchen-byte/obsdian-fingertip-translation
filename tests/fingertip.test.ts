@@ -9,6 +9,7 @@ import {
   adjustEdgeClockSkewFromDateHeader,
   buildEdgeSsml,
   calculateBestPosition,
+  calculateTriggerIconPosition,
   classifyLookupText,
   detectDirection,
   escapeSsml,
@@ -122,6 +123,7 @@ describe("配置清洗与白名单校验", () => {
     });
 
     expect(fingertipData({ ttsService: "bing", ttsRate: "bad" }).ttsService).toBe("bing");
+    expect(fingertipData({ triggerMode: "icon" }).triggerMode).toBe("icon");
     expect(fingertipData({ ttsRate: "bad" }).ttsRate).toBe("+0%");
     expect(fingertipData({ sentenceEngine: "youdao" }).sentenceEngine).toBe("youdao");
     expect(fingertipData({ sentenceEngine: "tencent" }).sentenceEngine).toBe("tencent");
@@ -276,6 +278,56 @@ describe("TTS 发音与智能定位", () => {
       x: 590,
       y: 190,
     });
+  });
+
+  test("calculateTriggerIconPosition 优先定位在鼠标右侧，支持左右翻折、上下钳制及选区回退", () => {
+    // 有鼠标坐标：出现在鼠标抬起位置右侧、垂直居中，忽略选区顶部坐标
+    expect(
+      calculateTriggerIconPosition(
+        { w: 800, h: 600 },
+        { left: 100, top: 80, right: 260, bottom: 220, width: 160, height: 140 },
+        { pointer: { x: 250, y: 210 } },
+      ),
+    ).toEqual({ x: 260, y: 196 });
+
+    // 右侧视口空间不足时翻折到鼠标左侧
+    expect(
+      calculateTriggerIconPosition(
+        { w: 800, h: 600 },
+        { left: 600, top: 200, right: 780, bottom: 220, width: 180, height: 20 },
+        { pointer: { x: 775, y: 210 } },
+      ),
+    ).toEqual({ x: 737, y: 196 });
+
+    // 上下越界钳制
+    expect(
+      calculateTriggerIconPosition(
+        { w: 800, h: 600 },
+        { left: 100, top: 10, right: 200, bottom: 30, width: 100, height: 20 },
+        { pointer: { x: 200, y: 5 } },
+      ),
+    ).toEqual({ x: 210, y: 10 });
+    expect(
+      calculateTriggerIconPosition(
+        { w: 800, h: 600 },
+        { left: 100, top: 580, right: 200, bottom: 595, width: 100, height: 15 },
+        { pointer: { x: 200, y: 595 } },
+      ),
+    ).toEqual({ x: 210, y: 562 });
+
+    // 无鼠标坐标时回退到选区右侧，垂直居中；右侧越界翻折到选区左侧
+    expect(
+      calculateTriggerIconPosition(
+        { w: 800, h: 600 },
+        { left: 200, top: 200, right: 260, bottom: 220, width: 60, height: 20 },
+      ),
+    ).toEqual({ x: 270, y: 196 });
+    expect(
+      calculateTriggerIconPosition(
+        { w: 800, h: 600 },
+        { left: 720, top: 200, right: 780, bottom: 220, width: 60, height: 20 },
+      ),
+    ).toEqual({ x: 682, y: 196 });
   });
 });
 

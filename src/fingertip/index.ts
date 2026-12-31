@@ -69,6 +69,13 @@ export {
   type TtsTextSpan,
 } from "./tts-normalizer";
 export {
+  FingertipTriggerIcon,
+  calculateTriggerIconPosition,
+  type TriggerIconAnchorRect,
+  type TriggerIconPositionOptions,
+  type TriggerIconViewport,
+} from "./trigger-icon";
+export {
   FINGERTIP_DEFAULTS,
   FINGERTIP_MAX_SENTENCE_LENGTH,
   fingertipData,

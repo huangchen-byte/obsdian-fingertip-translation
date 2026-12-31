@@ -20,7 +20,7 @@ Check out two other Obsidian plugins by the same author:
 - **Smart Word & Sentence Routing** - English words and phrases query Youdao Dictionary (Plus API with webpage fallback, phonetics, color-coded parts of speech, and exam tags such as CET-4, CET-6, TOEFL, IELTS); sentences and paragraphs (up to 2,000 characters) automatically route to full-sentence translation.
 - **5 Free Zero-Config Sentence Engines** - Built-in Auto (Youdao-first with Microsoft / Tencent / MyMemory fallback), Youdao, Microsoft (Edge direct + Bing fallback), Tencent TranSmart, and Google Translate. No API key required.
 - **Microsoft Online Neural TTS & Synced Highlighting** - Smart mode plays instant Youdao word audio for words/phrases and Microsoft Edge Read Aloud v2 neural TTS (with Bing `/tfettts` and local system TTS fallback) for sentences and Chinese. Includes 10 neural voices (US/UK English & Chinese), 5 speed presets (`0.8x`–`1.2x`), cumulative word-by-word highlighting during sentence playback, and TTS normalization for URLs, file paths, code symbols, and compound identifiers.
-- **Flexible Triggers & Multi-Window Support** - Supports `Ctrl + Select` (default) or `Direct Select`, works across Obsidian popout windows, and provides a Command Palette toggle (`切换划词查译开关`).
+- **Flexible Triggers & Multi-Window Support** - Supports `Ctrl + Select` (default), `Direct Select`, or `Click Icon after Select`, works across Obsidian popout windows, and provides a Command Palette toggle (`切换划词查译开关`).
 - **Card-Style Settings UI** - Top master switch paired with two cards ("Trigger & Lookup" and "Pronunciation & Reading"), including one-click preview buttons for US, UK, and Chinese neural voices.
 - **Optional Weave Integration** - When the [Weave](https://github.com/zhuzhige123) memory plugin is enabled, both word and sentence popovers show **加入复习 / 更换牌组** to save cards into a chosen deck (no audio attachments). If Weave is not installed, the UI is unchanged.
 - **Official Lookup & TTS API** - Other plugins can call `getOfficialAPI()` (`lookup`, `speak`, `getPlaybackPrefs`, `shouldAutoPlay`, `parseMarker`, `getInfo`) without opening the popover (used by Weave study UI to expand `::fingertip::word::` markers).
@@ -51,7 +51,7 @@ Then copy the generated `main.js`, `manifest.json`, and `styles.css` into `Vault
 
 ## Usage
 
-1. Select text in a note (hold `Ctrl` while selecting by default, or switch to Direct Select in settings; toggle on/off anytime via the Command Palette command **切换划词查译开关**)
+1. Select text in a note (hold `Ctrl` while selecting by default, or switch to **Direct Select** / **Click Icon after Select** in settings; toggle on/off anytime via the Command Palette command **切换划词查译开关**)
 2. **Word / Phrase mode** displays phonetics, exam tags, parts of speech, and definitions; **Sentence mode** displays full-sentence translation with the active engine label and a one-click **Copy** button
 3. Click the speaker button to play pronunciation (sentence playback highlights text in sync; Chinese-to-English translations also include a button to read the English translation aloud)
 4. With **Auto Pronunciation** enabled, words and phrases pronounce automatically after lookup (sentences require manual click)
@@ -63,7 +63,7 @@ Then copy the generated `main.js`, `manifest.json`, and `styles.css` into `Vault
 | Option | Description | Default |
 |--------|-------------|---------|
 | Enable Fingertip Translation | Master switch for selection lookup | On |
-| Trigger Mode | `Ctrl + Select` / `Direct Select` | `Ctrl + Select` |
+| Trigger Mode | `Ctrl + Select` / `Direct Select` / `Click Icon after Select` | `Ctrl + Select` |
 | Sentence Translation Engine | `Auto` / `Youdao` / `Microsoft (Bing)` / `Tencent TranSmart` / `Google` | `Auto` |
 | Show Phonetic | Display phonetic symbols in word popovers | On |
 | Phonetic Display Mode | `Both US & UK` / `Follow Accent` | `Both` |
@@ -101,6 +101,7 @@ src/
     ├── bing-session.ts      # Bing translator session & auth token cache
     ├── engine-http.ts       # Timeout, abort, and structured error handling
     ├── controller.ts        # Multi-window selection & playback coordination
+    ├── trigger-icon.ts      # Floating click-to-translate icon button
     ├── popover.ts           # Dictionary & sentence popover UI
     ├── popover-highlighter.ts # Word-by-word synced TTS highlighting
     ├── tts.ts               # Smart audio scheduler (Youdao / Neural / Browser)

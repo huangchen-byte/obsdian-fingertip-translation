@@ -44,5 +44,6 @@ export default tseslint.config(
 		"tests/**",
 		"vitest.config.ts",
 		".claude/**",
+		".agents/**",
 	]),
 );

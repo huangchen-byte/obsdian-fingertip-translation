@@ -383,6 +383,111 @@ describe("独立插件生命周期、向后兼容、Weave 集成、官方 API �
     plugin.onunload();
   });
 
+  test("icon 模式：划选仅显示图标不发请求，支持多种关闭方式，左键点击后查词并保留选区", async () => {
+    const { plugin } = createTestPlugin({
+      initialData: { triggerMode: "icon" },
+    });
+    const reqSpy = vi.fn(async () => ({
+      status: 200,
+      json: {
+        simple: { query: "hello", word: [{ usphone: "həˈloʊ", ukphone: "həˈləʊ" }] },
+        ec: { exam_type: ["CET4"], word: { trs: [{ pos: "int.", tran: "你好" }] } },
+      },
+    }));
+    setRequestHandler(reqSpy);
+
+    await plugin.onload();
+    plugin.watchDocument(document);
+
+    // 右键抬起不显示图标
+    mockSelection(document, "hello");
+    document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, button: 2, clientX: 120, clientY: 210 }));
+    expect(document.querySelector("button.fingertip-trigger-icon")).toBeNull();
+    expect(reqSpy).not.toHaveBeenCalled();
+
+    // 左键划选后仅显示悬浮图标，不触发翻译请求
+    const showIcon = () => {
+      mockSelection(document, "hello");
+      document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, button: 0, clientX: 120, clientY: 210 }));
+      return document.querySelector<HTMLButtonElement>("button.fingertip-trigger-icon");
+    };
+
+    let icon = showIcon();
+    expect(icon).not.toBeNull();
+    expect(icon?.title).toBe("翻译选中内容");
+    expect(icon?.style.left).toBe("130px");
+    expect(icon?.style.top).toBe("196px");
+    expect(reqSpy).not.toHaveBeenCalled();
+
+    // 外部点击关闭
+    document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 }));
+    expect(document.querySelector("button.fingertip-trigger-icon")).toBeNull();
+    expect(reqSpy).not.toHaveBeenCalled();
+
+    // Escape 关闭
+    expect(showIcon()).not.toBeNull();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(document.querySelector("button.fingertip-trigger-icon")).toBeNull();
+
+    // 非冒泡子节点滚动（捕获阶段监听）关闭
+    const scroller = document.createElement("div");
+    document.body.appendChild(scroller);
+    expect(showIcon()).not.toBeNull();
+    scroller.dispatchEvent(new Event("scroll", { bubbles: false }));
+    expect(document.querySelector("button.fingertip-trigger-icon")).toBeNull();
+
+    // 窗口 resize 关闭
+    expect(showIcon()).not.toBeNull();
+    window.dispatchEvent(new Event("resize"));
+    expect(document.querySelector("button.fingertip-trigger-icon")).toBeNull();
+
+    // selectionchange：选区仍非空（模拟 Ctrl+C）时保持可见，清空选区时隐藏
+    expect(showIcon()).not.toBeNull();
+    document.dispatchEvent(new Event("selectionchange"));
+    expect(document.querySelector("button.fingertip-trigger-icon")).not.toBeNull();
+    mockSelection(document, "");
+    document.dispatchEvent(new Event("selectionchange"));
+    expect(document.querySelector("button.fingertip-trigger-icon")).toBeNull();
+
+    // 停用总开关、切换触发方式、注销文档均清理图标
+    expect(showIcon()).not.toBeNull();
+    await plugin.saveSettings({ enabled: false });
+    expect(document.querySelector("button.fingertip-trigger-icon")).toBeNull();
+
+    await plugin.saveSettings({ enabled: true });
+    expect(showIcon()).not.toBeNull();
+    await plugin.saveSettings({ triggerMode: "ctrl" });
+    expect(document.querySelector("button.fingertip-trigger-icon")).toBeNull();
+
+    await plugin.saveSettings({ triggerMode: "icon" });
+    expect(showIcon()).not.toBeNull();
+    plugin.unwatchDocument(document);
+    expect(document.querySelector("button.fingertip-trigger-icon")).toBeNull();
+    expect(reqSpy).not.toHaveBeenCalled();
+
+    // 重新监听并左键点击图标：mousedown 阻止默认以保留选区，click 后隐藏图标并弹出译文
+    plugin.watchDocument(document);
+    icon = showIcon();
+    expect(icon).not.toBeNull();
+    const downEvt = new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0 });
+    icon!.dispatchEvent(downEvt);
+    expect(downEvt.defaultPrevented).toBe(true);
+    expect(document.querySelector("button.fingertip-trigger-icon")).toBe(icon);
+
+    icon!.click();
+    expect(document.querySelector("button.fingertip-trigger-icon")).toBeNull();
+    await vi.waitFor(() => {
+      const el = document.querySelector(".fingertip-translation-popover");
+      expect(el).not.toBeNull();
+      expect(el?.classList.contains("fingertip-translation-loading")).toBe(false);
+    });
+    expect(reqSpy).toHaveBeenCalledTimes(1);
+    expect(document.querySelector(".popover-original")?.textContent).toBe("hello");
+    expect(document.querySelector(".popover-translation")?.textContent).toContain("你好");
+
+    plugin.onunload();
+  });
+
   test("TranslationSettingTab 渲染卡片式布局：总开关置灰联动、无 AI service 选项、browser TTS 隐藏神经音色", async () => {
     const { plugin, tabs } = createTestPlugin();
     await plugin.onload();
@@ -396,6 +501,8 @@ describe("独立插件生命周期、向后兼容、Weave 集成、官方 API �
     expect(root.querySelector(".ft-status-card")).not.toBeNull();
 
     const selects = [...root.querySelectorAll<HTMLSelectElement>("select")];
+    const triggerSelect = selects.find((s) => [...s.options].some((o) => o.value === "icon"))!;
+    expect([...triggerSelect.options].map((o) => o.value)).toEqual(["ctrl", "auto", "icon"]);
     const sentenceSelect = selects.find((s) => [...s.options].some((o) => o.value === "tencent"))!;
     expect([...sentenceSelect.options].map((o) => o.value)).toEqual([
       "auto",

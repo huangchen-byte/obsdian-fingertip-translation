@@ -37,6 +37,12 @@ function createCard(parent: HTMLElement, title: string, description: string): Ca
   return { card, body };
 }
 
+const TRIGGER_MODE_DESCRIPTIONS: Record<FingertipTriggerMode, string> = {
+  ctrl: "按住 Ctrl 键并划选文本时立即查译，避免日常复制或编辑时误触。",
+  auto: "直接划选文本后立即弹出翻译悬浮窗，无需额外按键。",
+  icon: "划选文本后先在选区附近显示悬浮翻译图标，点击图标后再发起查译请求。",
+};
+
 const SENTENCE_ENGINE_DESCRIPTIONS: Record<FingertipSentenceEngine, string> = {
   auto: "自动模式：500 字内中英句优先走有道整句，超长段落或外语自动回退微软 / 腾讯。",
   youdao: "固定使用有道翻译（免费，国内直连）；请求失败时不自动回退其他引擎。",
@@ -96,11 +102,12 @@ export class TranslationSettingTab extends PluginSettingTab {
 
       new Setting(lookupCard.body)
         .setName("划词触发方式")
-        .setDesc("设置如何触发翻译悬浮窗")
+        .setDesc(TRIGGER_MODE_DESCRIPTIONS[cfg.triggerMode])
         .addDropdown((d) =>
           d
             .addOption("ctrl", "Ctrl + 划选（推荐）")
             .addOption("auto", "直接划选")
+            .addOption("icon", "划选后点击图标")
             .setValue(cfg.triggerMode)
             .setDisabled(controlsDisabled)
             .onChange((value) => {
